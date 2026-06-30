@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Yoga Pose Detector</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --secondary: #db2777;
+            --bg-main: #f8fafc;
+            --bg-card: #ffffff;
+            --text-main: #0f172a;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --success: #10b981;
+            --danger: #ef4444;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --shadow: 0 4px 6px -1px rgba(0,0,0,0.05), 0 2px 4px -1px rgba(0,0,0,0.03);
+            --transition: all 0.3s ease;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Plus Jakarta Sans', sans-serif; }
+        body { background: var(--bg-main); color: var(--text-main); }
+        .hidden { display: none !important; }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 20px; display: flex; flex-direction: column; gap: 20px; min-height: 100vh; }
+        
+        /* Header */
+        header { background: var(--bg-card); padding: 16px 24px; border-radius: var(--radius-lg); display: flex; justify-content: space-between; align-items: center; box-shadow: var(--shadow); }
+        .logo { display: flex; align-items: center; gap: 12px; }
+        .logo-icon { background: linear-gradient(135deg, var(--primary), var(--secondary)); color: white; padding: 10px; border-radius: 12px; }
+        .logo-text h1 { font-size: 1.5rem; font-weight: 800; }
+        .logo-text h1 span { color: var(--primary); }
+        .status { background: #ecfdf5; color: var(--success); padding: 6px 12px; border-radius: 20px; font-size: 0.85rem; font-weight: 600; display: flex; align-items: center; gap: 8px; border: 1px solid #a7f3d0; }
+        .dot { width: 8px; height: 8px; background: var(--success); border-radius: 50%; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); } 70% { box-shadow: 0 0 0 6px rgba(16,185,129,0); } }
+
+        /* Main Grid */
+        main { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; flex: 1; }
+        @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+        
+        .card { background: var(--bg-card); border-radius: var(--radius-lg); padding: 24px; box-shadow: var(--shadow); border: 1px solid var(--border-color); display: flex; flex-direction: column;}
+        .card-title { font-size: 1.2rem; font-weight: 700; border-bottom: 1px solid var(--border-color); padding-bottom: 12px; margin-bottom: 20px; display: flex; justify-content: space-between;}
+        
+        /* Tabs */
+        .tabs { display: flex; background: #f1f5f9; padding: 6px; border-radius: var(--radius-md); margin-bottom: 20px; }
+        .tab-btn { flex: 1; padding: 10px; border: none; background: transparent; font-weight: 600; color: var(--text-muted); cursor: pointer; border-radius: 8px; display: flex; justify-content: center; align-items: center; gap: 8px; transition: var(--transition); }
+        .tab-btn.active { background: white; color: var(--primary); box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+
+        /* Visual Area */
+        .visual-area { position: relative; width: 100%; aspect-ratio: 4/3; background: #e2e8f0; border-radius: var(--radius-md); overflow: hidden; display: flex; align-items: center; justify-content: center; border: 2px dashed #cbd5e1; }
+        .upload-content { text-align: center; cursor: pointer; padding: 20px; }
+        .upload-content i { width: 48px; height: 48px; color: var(--primary); margin-bottom: 12px; }
+        
+        video, canvas, #previewImg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+        canvas { z-index: 10; pointer-events: none; }
+        video { background: #000; }
+
+        /* Controls */
+        .controls { display: flex; gap: 12px; margin-top: 20px; }
+        .btn { flex: 1; padding: 12px; border: none; border-radius: var(--radius-md); font-weight: 600; cursor: pointer; display: flex; justify-content: center; align-items: center; gap: 8px; transition: var(--transition); }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-hover); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-outline { background: transparent; border: 1px solid var(--border-color); color: var(--text-main); }
+        
+        /* Results */
+        .result-hero { background: linear-gradient(135deg, #f5f3ff, #fdf2f8); padding: 20px; border-radius: var(--radius-md); display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; border: 1px solid #eef2f6; }
+        .pose-name { font-size: 2rem; font-weight: 800; color: var(--primary); }
+        .pose-conf { font-size: 1rem; color: var(--secondary); font-weight: 600; }
+        
+        /* Progress Bars */
+        .prob-item { margin-bottom: 12px; }
+        .prob-header { display: flex; justify-content: space-between; font-size: 0.85rem; font-weight: 600; margin-bottom: 4px; }
+        .prob-track { width: 100%; height: 8px; background: #f1f5f9; border-radius: 4px; overflow: hidden; }
+        .prob-fill { height: 100%; background: var(--primary); border-radius: 4px; transition: width 0.5s ease; }
+
+        /* Loader */
+        .loader-overlay { position: absolute; inset: 0; background: rgba(255,255,255,0.8); z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--primary); font-weight: 600; }
+        .spinner { width: 40px; height: 40px; border: 4px solid #e2e8f0; border-top-color: var(--primary); border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 12px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        
+        .error-msg { background: #fef2f2; color: var(--danger); padding: 12px; border-radius: var(--radius-md); font-size: 0.9rem; margin-top: 12px; border: 1px solid #fca5a5; display: none;}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon"><i data-lucide="activity"></i></div>
+                <div class="logo-text">
+                    <h1>Yoga<span>AI</span></h1>
+                </div>
+            </div>
+            <div class="status">
+                <div class="dot"></div> Server Ready
+            </div>
+        </header>
+
+        <main>
+            <div class="card">
+                <div class="card-title">
+                    <span>Input Visual</span>
+                </div>
+                
+                <div class="tabs">
+                    <button class="tab-btn active" id="tabUpload"><i data-lucide="image"></i> Upload</button>
+                    <button class="tab-btn" id="tabCamera"><i data-lucide="video"></i> Kamera</button>
+                </div>
+
+                <div class="visual-area" id="visualArea">
+                    <div class="upload-content" id="uploadPrompt" onclick="document.getElementById('fileInput').click()">
+                        <i data-lucide="upload-cloud"></i>
+                        <h3>Klik untuk Pilih Foto</h3>
+                        <p style="font-size: 0.8rem; color: #64748b; margin-top: 8px;">Format PNG, JPG</p>
+                    </div>
+                    <input type="file" id="fileInput" accept="image/*" class="hidden">
+                    
+                    <img id="previewImg" class="hidden">
+                    <video id="webcamVideo" class="hidden" autoplay playsinline muted></video>
+                    
+                    <canvas id="outputCanvas"></canvas>
+
+                    <div class="loader-overlay hidden" id="loader">
+                        <div class="spinner"></div>
+                        <span>Menganalisis Pose...</span>
+                    </div>
+                </div>
+                
+                <div class="error-msg" id="errorMsg"></div>
+
+                <div class="controls">
+                    <button class="btn btn-primary hidden" id="btnPredict"><i data-lucide="zap"></i> Prediksi Gambar</button>
+                    <button class="btn btn-primary hidden" id="btnCapture"><i data-lucide="camera"></i> Ambil & Prediksi</button>
+                    <button class="btn btn-danger hidden" id="btnStopCam"><i data-lucide="square"></i> Stop Kamera</button>
+                    <button class="btn btn-outline hidden" id="btnReset"><i data-lucide="refresh-cw"></i> Reset</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span>Hasil Analisis</span>
+                    <i data-lucide="cpu" style="color: #64748b; width: 20px;"></i>
+                </div>
+
+                <div id="emptyResult" style="text-align: center; color: #64748b; padding: 40px 0;">
+                    <i data-lucide="scan" style="width: 48px; height: 48px; opacity: 0.5; margin-bottom: 12px;"></i>
+                    <p>Menunggu input gambar atau kamera...</p>
+                </div>
+
+                <div id="activeResult" class="hidden">
+                    <div class="result-hero">
+                        <div>
+                            <div class="pose-name" id="resName">Unknown</div>
+                            <div class="pose-conf">Confidence: <span id="resConf">0</span>%</div>
+                        </div>
+                    </div>
+
+                    <h3 style="font-size: 0.95rem; margin-bottom: 12px;">Probabilitas Kelas</h3>
+                    <div id="probContainer" style="max-height: 250px; overflow-y: auto; padding-right: 8px;">
+                        </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // Initialize Icons
+        lucide.createIcons();
+
+        // DOM Elements
+        const tabUpload = document.getElementById('tabUpload');
+        const tabCamera = document.getElementById('tabCamera');
+        const visualArea = document.getElementById('visualArea');
+        const uploadPrompt = document.getElementById('uploadPrompt');
+        const fileInput = document.getElementById('fileInput');
+        const previewImg = document.getElementById('previewImg');
+        const webcamVideo = document.getElementById('webcamVideo');
+        const outputCanvas = document.getElementById('outputCanvas');
+        const ctx = outputCanvas.getContext('2d');
+        
+        const btnPredict = document.getElementById('btnPredict');
+        const btnCapture = document.getElementById('btnCapture');
+        const btnStopCam = document.getElementById('btnStopCam');
+        const btnReset = document.getElementById('btnReset');
+        const loader = document.getElementById('loader');
+        const errorMsg = document.getElementById('errorMsg');
+        
+        const emptyResult = document.getElementById('emptyResult');
+        const activeResult = document.getElementById('activeResult');
+        const resName = document.getElementById('resName');
+        const resConf = document.getElementById('resConf');
+        const probContainer = document.getElementById('probContainer');
+
+        let currentStream = null;
+        let activeFile = null;
+        let mode = 'upload'; // 'upload' or 'camera'
+
+        // SKELETON CONNECTIONS (COCO FORMAT 17 Keypoints)
+        const SKELETON = [
+            [15, 13], [13, 11], [16, 14], [14, 12], [11, 12], 
+            [5, 11], [6, 12], [5, 6], [5, 7], [6, 8], [7, 9], 
+            [8, 10], [1, 2], [0, 1], [0, 2], [1, 3], [2, 4]
+        ];
+
+        // --- TAB LOGIC ---
+        tabUpload.addEventListener('click', () => {
+            mode = 'upload';
+            tabUpload.classList.add('active');
+            tabCamera.classList.remove('active');
+            stopCamera();
+            resetUI();
+            visualArea.style.borderStyle = 'dashed';
+            uploadPrompt.classList.remove('hidden');
+        });
+
+        tabCamera.addEventListener('click', async () => {
+            mode = 'camera';
+            tabCamera.classList.add('active');
+            tabUpload.classList.remove('active');
+            resetUI();
+            visualArea.style.borderStyle = 'solid';
+            uploadPrompt.classList.add('hidden');
+            await startCamera();
+        });
+
+        // --- UPLOAD LOGIC ---
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files && e.target.files[0]) {
+                activeFile = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    previewImg.src = event.target.result;
+                    previewImg.classList.remove('hidden');
+                    uploadPrompt.classList.add('hidden');
+                    btnPredict.classList.remove('hidden');
+                    btnReset.classList.remove('hidden');
+                    clearCanvas();
+                };
+                reader.readAsDataURL(activeFile);
+            }
+        });
+
+        // --- CAMERA LOGIC ---
+        async function startCamera() {
+            try {
+                currentStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+                webcamVideo.srcObject = currentStream;
+                webcamVideo.classList.remove('hidden');
+                btnCapture.classList.remove('hidden');
+                btnStopCam.classList.remove('hidden');
+                btnReset.classList.remove('hidden');
+            } catch (err) {
+                showError("Gagal akses kamera. Pastikan izin diberikan.");
+            }
+        }
+
+        function stopCamera() {
+            if (currentStream) {
+                currentStream.getTracks().forEach(track => track.stop());
+                currentStream = null;
+            }
+            webcamVideo.classList.add('hidden');
+            btnCapture.classList.add('hidden');
+            btnStopCam.classList.add('hidden');
+        }
+
+        btnStopCam.addEventListener('click', stopCamera);
+
+        // --- PREDICTION LOGIC ---
+        btnPredict.addEventListener('click', () => {
+            if (!activeFile) return;
+            const formData = new FormData();
+            formData.append('file', activeFile);
+            sendRequest(formData, false);
+        });
+
+        btnCapture.addEventListener('click', () => {
+            // Draw current frame to offscreen canvas to get base64
+            const tempCanvas = document.createElement('canvas');
+            tempCanvas.width = webcamVideo.videoWidth;
+            tempCanvas.height = webcamVideo.videoHeight;
+            const tempCtx = tempCanvas.getContext('2d');
+            tempCtx.drawImage(webcamVideo, 0, 0, tempCanvas.width, tempCanvas.height);
+            const base64Img = tempCanvas.toDataURL('image/jpeg');
+            
+            // Tampilkan frame beku di previewImg untuk digambar AI
+            previewImg.src = base64Img;
+            previewImg.classList.remove('hidden');
+            
+            sendRequest(JSON.stringify({ image: base64Img }), true);
+        });
+
+        async function sendRequest(bodyData, isJson) {
+            hideError();
+            loader.classList.remove('hidden');
+            
+            try {
+                const headers = isJson ? { 'Content-Type': 'application/json' } : {};
+                const response = await fetch('/predict', {
+                    method: 'POST',
+                    headers: headers,
+                    body: bodyData
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    showResults(data);
+                    drawVisuals(data);
+                } else {
+                    showError(data.error || "Deteksi gagal.");
+                }
+            } catch (err) {
+                showError("Kesalahan koneksi ke server Flask.");
+            } finally {
+                loader.classList.add('hidden');
+            }
+        }
+
+        // --- DRAWING LOGIC (BBOX & SKELETON) ---
+        function drawVisuals(data) {
+            const container = outputCanvas.parentElement;
+            outputCanvas.width = container.clientWidth;
+            outputCanvas.height = container.clientHeight;
+            ctx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+
+            const origH = data.orig_shape[0];
+            const origW = data.orig_shape[1];
+            
+            // Calculate scale and offset for object-fit: contain
+            const ratioImg = origW / origH;
+            const ratioCanv = outputCanvas.width / outputCanvas.height;
+            let scale, offsetX = 0, offsetY = 0;
+
+            if (ratioImg > ratioCanv) {
+                scale = outputCanvas.width / origW;
+                offsetY = (outputCanvas.height - (origH * scale)) / 2;
+            } else {
+                scale = outputCanvas.height / origH;
+                offsetX = (outputCanvas.width - (origW * scale)) / 2;
+            }
+
+            const getX = (x) => (x * scale) + offsetX;
+            const getY = (y) => (y * scale) + offsetY;
+
+            // 1. Draw Bounding Box
+            if (data.bbox && data.bbox.length === 4) {
+                const [x1, y1, x2, y2] = data.bbox;
+                ctx.strokeStyle = '#10b981'; // Success Green
+                ctx.lineWidth = 3;
+                ctx.strokeRect(getX(x1), getY(y1), (x2-x1)*scale, (y2-y1)*scale);
+                
+                // Box Label
+                ctx.fillStyle = '#10b981';
+                ctx.fillRect(getX(x1), getY(y1) - 25, 100, 25);
+                ctx.fillStyle = '#fff';
+                ctx.font = '14px sans-serif';
+                ctx.fillText(data.prediction, getX(x1) + 5, getY(y1) - 8);
+            }
+
+            // 2. Draw Skeleton Lines
+            const kpts = data.keypoints;
+            ctx.strokeStyle = '#db2777'; // Secondary Pink
+            ctx.lineWidth = 2;
+            
+            SKELETON.forEach(link => {
+                const p1 = kpts[link[0]];
+                const p2 = kpts[link[1]];
+                if (p1[2] > 0.4 && p2[2] > 0.4) { // confidence threshold
+                    ctx.beginPath();
+                    ctx.moveTo(getX(p1[0]), getY(p1[1]));
+                    ctx.lineTo(getX(p2[0]), getY(p2[1]));
+                    ctx.stroke();
+                }
+            });
+
+            // 3. Draw Keypoint Dots
+            ctx.fillStyle = '#6366f1'; // Primary Indigo
+            kpts.forEach(kp => {
+                if (kp[2] > 0.4) {
+                    ctx.beginPath();
+                    ctx.arc(getX(kp[0]), getY(kp[1]), 4, 0, 2 * Math.PI);
+                    ctx.fill();
+                    ctx.strokeStyle = '#fff';
+                    ctx.lineWidth = 1;
+                    ctx.stroke();
+                }
+            });
+        }
+
+        // --- UI UPDATE LOGIC ---
+        function showResults(data) {
+            emptyResult.classList.add('hidden');
+            activeResult.classList.remove('hidden');
+            
+            resName.textContent = data.prediction;
+            resConf.textContent = (data.confidence * 100).toFixed(1);
+            
+            // Sort probabilities
+            const sortedProbs = Object.entries(data.class_probabilities).sort((a,b) => b[1] - a[1]);
+            
+            probContainer.innerHTML = '';
+            sortedProbs.forEach(([name, prob]) => {
+                const pct = (prob * 100).toFixed(1);
+                const isTop = name === data.prediction;
+                const color = isTop ? 'var(--primary)' : '#94a3b8';
+                
+                const html = `
+                    <div class="prob-item">
+                        <div class="prob-header" style="color: ${isTop ? 'var(--text-main)' : 'var(--text-muted)'}">
+                            <span>${name}</span>
+                            <span>${pct}%</span>
+                        </div>
+                        <div class="prob-track">
+                            <div class="prob-fill" style="width: ${pct}%; background: ${color}"></div>
+                        </div>
+                    </div>
+                `;
+                probContainer.insertAdjacentHTML('beforeend', html);
+            });
+        }
+
+        function resetUI() {
+            activeFile = null;
+            fileInput.value = '';
+            previewImg.classList.add('hidden');
+            btnPredict.classList.add('hidden');
+            btnReset.classList.add('hidden');
+            emptyResult.classList.remove('hidden');
+            activeResult.classList.add('hidden');
+            hideError();
+            clearCanvas();
+        }
+
+        btnReset.addEventListener('click', () => {
+            resetUI();
+            if (mode === 'upload') {
+                uploadPrompt.classList.remove('hidden');
+            } else if (mode === 'camera' && currentStream) {
+                // Return to live camera view
+                previewImg.classList.add('hidden'); 
+            }
+        });
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, outputCanvas.width, outputCanvas.height);
+        }
+
+        function showError(msg) {
+            errorMsg.textContent = msg;
+            errorMsg.style.display = 'block';
+        }
+
+        function hideError() {
+            errorMsg.style.display = 'none';
+        }
+    </script>
+</body>
+</html>

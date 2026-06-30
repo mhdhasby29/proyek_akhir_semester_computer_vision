@@ -1,0 +1,15 @@
+{
+  "warrior2": {
+    "ang_elbow_max": null,
+    "ang_elbow_min": null,
+    "ang_shoulder_max": null,
+    "ang_shoulder_min": null,
+    "ang_hip_max": null,
+    "ang_hip_min": null,
+    "ang_knee_max": null,
+    "ang_knee_min": null,
+    "norm_shoulder_width": null,
+    "spine_angle": null,
+    "bone_ratio": null
+  }
+}

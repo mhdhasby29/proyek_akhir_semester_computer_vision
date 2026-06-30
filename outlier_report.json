@@ -1,0 +1,16 @@
+{
+  "tier1_keypoint": {
+    "removed": 330,
+    "pct": 2.87
+  },
+  "tier2_statistical": {
+    "removed": 1160,
+    "pct": 10.37
+  },
+  "summary": {
+    "before": 11517,
+    "after": 10027,
+    "removed": 1490,
+    "pct_removed": 12.94
+  }
+}
