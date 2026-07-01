@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yoga Pose Predictor</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 720px; margin: 40px auto; padding: 24px; line-height: 1.5; }
+    input, button { font-size: 1rem; padding: 10px; margin-top: 8px; }
+    pre { background: #f5f5f5; padding: 12px; overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>Yoga Pose Predictor</h1>
+  <p>Frontend ini siap dipakai di Vercel. Isi URL backend Hugging Face Spaces Anda lalu upload gambar.</p>
+
+  <label for="backendUrl">Backend URL</label><br />
+  <input id="backendUrl" type="text" value="https://your-space.hf.space" style="width: 100%;" />
+
+  <br /><br />
+  <input id="fileInput" type="file" accept="image/*" />
+  <button onclick="predict()">Prediksi</button>
+
+  <pre id="result">Belum ada hasil.</pre>
+
+  <script>
+    async function predict() {
+      const backendUrl = document.getElementById('backendUrl').value.trim();
+      const fileInput = document.getElementById('fileInput');
+      const resultBox = document.getElementById('result');
+
+      if (!backendUrl || !fileInput.files.length) {
+        resultBox.textContent = 'Silakan isi URL backend dan pilih gambar.';
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append('file', fileInput.files[0]);
+
+      resultBox.textContent = 'Mengirim gambar...';
+
+      try {
+        const response = await fetch(`${backendUrl}/predict`, {
+          method: 'POST',
+          body: formData
+        });
+        const data = await response.json();
+        resultBox.textContent = JSON.stringify(data, null, 2);
+      } catch (error) {
+        resultBox.textContent = 'Gagal terhubung ke backend: ' + error.message;
+      }
+    }
+  </script>
+</body>
+</html>

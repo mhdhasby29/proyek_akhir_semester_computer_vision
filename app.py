@@ -141,4 +141,4 @@ if __name__ == '__main__':
         load_models()
     except Exception as e:
         print(f"Warning: Could not pre-load models: {e}")
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    app.run(host='0.0.0.0', port=int(os.environ.get('PORT', 7860)))
