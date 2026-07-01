@@ -1,0 +1,16 @@
+app.py
+feature_extraction.py
+requirements.txt
+Dockerfile
+README.md
+DEPLOYMENT.md
+DATASET/
+outputs/
+*.ipynb
+*.onnx
+*.pt
+*.keras
+*.pkl
+*.data
+__pycache__/
+.venv/
